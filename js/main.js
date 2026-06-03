@@ -1,5 +1,3 @@
-import scrollama from 'https://cdn.jsdelivr.net/npm/scrollama@3.2.0/+esm';
-
 const SCENARIOS = ["historical", "ssp245", "ssp585"];
 const COLOR = d3.scaleOrdinal()
   .domain(SCENARIOS)
@@ -79,22 +77,126 @@ Promise.all([
     }
     allCharts.forEach(c => c.updateVisibility());
   });
+  
+// Timeline
+  const YEAR_MIN = 1900;
+  const YEAR_MAX = yearExtent[1];
+  const TRACK_HEIGHT = 2400;
 
-  const scroller = scrollama();
-  scroller.setup({
-    step: "#scroll-story .step",
-    offset: 0.5,
-  }).onStepEnter(({ element }) => {
-    document.querySelectorAll(".step").forEach(el => el.classList.remove("is-active"));
-    element.classList.add("is-active");
-    const yearEnd = +element.dataset.yearEnd;
-    scrollYearEnd = yearEnd;
-    co2Chart.redraw();
-  }).onStepExit(({ element, direction }) => {
-    if (direction === "up") {
-      element.classList.remove("is-active");
-    }
+  const notes = [
+    { year: YEAR_MIN, title: "The Pre-Industrial Baseline", text: "Before the Industrial Revolution, atmospheric carbon remained stable — oceans absorbed carbon and forests released it in natural balance." },
+    { year: 2000,     title: "20th Century Acceleration",   text: "Post-WWII economic expansion supercharged emissions. Cars, planes, factories. By 2000, CO₂ levels were higher than at any point in human history." },
+    { year: 2030,     title: "Carbon Emissions Today",      text: "The historical record ends and projections begin. The path forward is determined by Shared Socioeconomic Pathways (SSPs)." },
+    { year: 2100,     title: "Two Very Different Futures",  text: "By 2100, the gap between scenarios is enormous. The choice between these futures is not a matter of technology — it is political and economic will." },
+  ];
+
+  function yearToFrac(year) {
+    return (year - YEAR_MIN) / (YEAR_MAX - YEAR_MIN);
+  }
+
+  const labelsEl = document.getElementById("timeline-labels");
+  const tickYears = [];
+  const startDecade = Math.ceil(YEAR_MIN / 50) * 50;
+  for (let y = startDecade; y <= YEAR_MAX; y += 50) tickYears.push(y);
+
+  tickYears.forEach(y => {
+    const frac = yearToFrac(y);
+    const el = document.createElement("div");
+    el.className = "tl-label";
+    el.style.top = `${frac * 100}%`;
+    el.textContent = y;
+    labelsEl.appendChild(el);
   });
+
+  const notesEl = document.getElementById("timeline-notes");
+  const noteDots = [];
+  const noteCards = [];
+
+  const trackEl = document.getElementById("timeline-track");
+  const progressBar = document.getElementById("timeline-progress");
+
+  const trackStyle = getComputedStyle(trackEl);
+  const PADDING_TOP = parseFloat(trackStyle.getPropertyValue("--tl-pad-top"));
+  const PADDING_BOTTOM = parseFloat(trackStyle.getPropertyValue("--tl-pad-bottom"));
+
+  notes.forEach(note => {
+    const frac = yearToFrac(note.year);
+    const topPx = PADDING_TOP + frac * (TRACK_HEIGHT - PADDING_TOP - PADDING_BOTTOM);
+
+    const dot = document.createElement("div");
+    dot.className = "tl-dot";
+    dot.style.top = `${topPx}px`;
+    notesEl.appendChild(dot);
+    noteDots.push({ dot, year: note.year });
+
+    const card = document.createElement("div");
+    card.className = "tl-note";
+    card.style.top = `${topPx}px`;
+    card.innerHTML = `<h3>${note.title}</h3><p>${note.text}</p>`;
+    notesEl.appendChild(card);
+    noteCards.push({ card, year: note.year });
+  });
+
+  function onScroll() {
+    const trackRect = trackEl.getBoundingClientRect();
+    const viewH = window.innerHeight;
+
+    const scrolled = -trackRect.top;
+    const scrollable = TRACK_HEIGHT - viewH;
+    const progress = Math.max(0, Math.min(1, scrolled / scrollable));
+
+    progressBar.style.setProperty("--progress", `${progress * 100}%`);
+    progressBar.querySelector
+      ? null
+      : null;
+      
+    progressBar.style.cssText = `
+      position: sticky;
+      top: 60px;
+      left: 0;
+      width: 220px;
+      margin-top: calc(-100vh + 120px);
+      height: calc(100vh - 120px);
+      pointer-events: none;
+    `;
+    
+    let fill = progressBar._fill;
+    if (!fill) {
+      fill = document.createElement("div");
+      fill.style.cssText = `
+        position: absolute;
+        left: 18px;
+        top: 0;
+        width: 2px;
+        background: #1a1a2e;
+        transition: height 0.05s linear;
+      `;
+      progressBar.appendChild(fill);
+      progressBar._fill = fill;
+    }
+    fill.style.height = `${progress * 100}%`;
+
+    const currentYear = Math.round(YEAR_MIN + progress * (YEAR_MAX - YEAR_MIN));
+    scrollYearEnd = currentYear;
+    co2Chart.redraw();
+
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    notes.forEach((n, i) => {
+      const dist = Math.abs(n.year - currentYear);
+      if (dist < closestDist) { closestDist = dist; closestIdx = i; }
+    });
+
+    noteCards.forEach(({ card }, i) => {
+      card.classList.toggle("is-active", i === closestIdx);
+    });
+    noteDots.forEach(({ dot }, i) => {
+      dot.classList.toggle("is-active", i === closestIdx);
+    });
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll(); 
 
   function buildLineChart(selector, data, valueKey, yLabel, fmt) {
     const W = 520, H = 280;
