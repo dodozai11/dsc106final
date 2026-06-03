@@ -228,34 +228,36 @@ Promise.all([
   }
 
   function buildMap(selector, data, stats) {
-    const W = 960, H = 480;
+    const W = 960, H = 800;
 
     const svg = d3.select(selector).append("svg")
       .attr("width", W).attr("height", H)
       .attr("viewBox", `0 0 ${W} ${H}`)
       .style("cursor", "grab");
 
-    const projection = d3.geoNaturalEarth1()
-      .scale(153)
-      .translate([W / 2, H / 2]);
+    const projection = d3.geoOrthographic()
+      .scale(350)
+      .translate([W / 2, H / 2])
+      .clipAngle(90);
 
     const colorScale = d3.scaleSequential(d3.interpolateYlGn)
       .domain(d3.extent(data, d => d.cLand));
 
     const path = d3.geoPath().projection(projection);
     svg.append("path")
+      .datum({type: "Sphere"})
+      .attr("d", path)
+      .attr("fill", "#0a1128")
+      .attr("stroke", "#1e3a8a")
+      .attr("stroke-width", 1);
+
+    svg.append("path")
       .datum(d3.geoGraticule()())
       .attr("d", path)
       .attr("fill", "none")
-      .attr("stroke", "#ccc")
-      .attr("stroke-width", 0.3);
-
-    svg.append("path")
-      .datum({ type: "Sphere" })
-      .attr("d", path)
-      .attr("fill", "#d6eaf8")
-      .attr("stroke", "#aaa")
-      .attr("stroke-width", 0.5);
+      .attr("stroke", "#1e3a8a")
+      .attr("stroke-width", 0.3)
+      .attr("opacity", 0.5);
 
     const dotG = svg.append("g");
 
@@ -299,17 +301,57 @@ Promise.all([
       mapTip.style("opacity", 0);
     });
 
-    const zoom = d3.zoom()
-      .scaleExtent([1, 12])
-      .on("zoom", ({ transform }) => {
-        dotG.attr("transform", transform);
-        dotG.selectAll("circle").attr("r", 1.6 / transform.k).attr("opacity", 0.75);
-        svg.style("cursor", "grabbing");
+    let isDragging = false; 
+    let isHovering = false;
+
+    svg.on("mouseenter", () => isHovering = true)
+      .on("mouseleave", () => isHovering = false);
+
+    const drag = d3.drag()
+      .on("start", () => {
+        svg.style("cursor", "grabbing"); 
+        isDragging = true;})
+
+      .on("drag", (event) => {
+        const rotate = projection.rotate();
+        const k = 75 / projection.scale();
+        projection.rotate([
+          rotate[0] + event.dx * k,
+          rotate[1] - event.dy * k
+        ]);
+
+        svg.selectAll("path").attr("d", path);
+        svg.selectAll("circle")
+        .attr("cx", d => projection([d.longitude, d.latitude])[0])
+        .attr("cy", d => projection([d.longitude, d.latitude])[1])
+        .attr("display", d => {
+          const geo = {type: "Point", coordinates: [d.longitude, d.latitude]};
+          return path(geo) ? null : "none";
+        });
       })
-      .on("end", () => svg.style("cursor", "grab"));
+      .on("end", () => {
+        svg.style("cursor", "grab");
+        isDragging = false;
+      });
+      svg.call(drag);
 
-    svg.call(zoom);
+      const rotationSpeed = 0.9;
 
+      d3.timer(() => {
+        if (!isDragging && !isHovering) {
+        const rotate = projection.rotate();
+        projection.rotate([rotate[0] + rotationSpeed, rotate[1], rotate[2]]);
+
+        svg.selectAll("path").attr("d", path);
+        svg.selectAll("circle")
+          .attr("cx", d => projection([d.longitude, d.latitude])[0])
+          .attr("cy", d => projection([d.longitude, d.latitude])[1])
+          .attr("display", d => {
+            const geo = {type: "Point", coordinates: [d.longitude, d.latitude]};
+            return path(geo) ? null : "none";
+        });
+  }});
+      
     const legendW = 160, legendH = 10;
     const legendSvg = d3.select(selector).append("svg")
       .attr("width", legendW + 60).attr("height", 36)
