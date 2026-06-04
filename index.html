@@ -61,29 +61,116 @@
     </section>
     <section class="chart-panel">
       <h2>Ocean CO₂ Uptake</h2>
-      <p class="chart-desc">Mean flux of CO₂ from atmosphere into ocean (g m⁻² yr⁻¹). The ocean acts as a carbon sink — but its capacity weakens under high emissions.</p>
+      <p class="chart-desc">Mean flux of CO₂ from atmosphere into ocean (g m⁻² yr⁻¹). The ocean acts as a carbon sink but its capacity weakens under high emissions.</p>
       <div id="fgco2-chart"></div>
     </section>
   </div>
 
-  <section class="map-section">
-    <h2>Global Land Carbon Distribution</h2>
-    <p class="chart-desc">Spatial distribution of terrestrial carbon storage (kg m⁻²). Scroll to zoom, drag to pan, hover for values.</p>
-    <div id="carbon-map"></div>
+  <section class="chart-panel chart-panel--wide" style="margin: 8px 40px;">
+    <h2>The Ocean Under Pressure</h2>
+    <p class="chart-desc">Ocean CO₂ flux under both scenarios. Under SSP2-4.5 the ocean peaks then relaxes as emissions stabilize. Under SSP5-8.5 it is forced to absorb twice as much, driving acidification with no relief in sight.</p>
+    <div id="ocean-story-chart"></div>
   </section>
 
-  <section class="writeup">
-    <h2>About This Visualization</h2>
-    <p>
-      We updated the webpage from prior projects, where there was previously an interactive map showcasing land carbon distribution and interactive graphs of ocean CO₂ uptake and mean temperature. We have now added a scrollytelling visualization of Earth's carbon cycle using CMIP6 climate data. For this narrative, we show descriptions of historically and projected significant time periods on the right. The main graph is a sticky CO₂ timeseries that progressively reveals historical data then transitions to future scenarios as the user scrolls down.
-    </p>
-    <p>
-      The most challenging part of the project will be designing a strong hook for the beginning with author-driven visuals. Carbon emissions is a very common topic, so it may be difficult to create a compelling visualization that makes viewers emotionally resonant with the data. We will consider using different opening visuals and strong annotations that connect real-world events to what readers already care about. Another challenge will be coordinating different interactions such as chart updating and hover information while remaining consistent with the scrolling experience.
-    </p>
+  <section class="chart-panel chart-panel--wide" style="margin: 8px 40px; overflow: hidden;">
+    <h2>Ocean Acidification</h2>
+    <p class="chart-desc">Surface ocean pH from 1850 to 2100. Drag the slider to see how acidification progresses under each scenario. Lower pH = more acidic = greater ecological damage.</p>
+    <div id="ocean-ph-map"></div>
   </section>
+
+  <section class="map-section" style="margin: 16px 40px 8px;">
+    <h2>Global Land Carbon Distribution</h2>
+    <p class="chart-desc">Terrestrial carbon storage (kg m⁻²). Drag to rotate, hover for continent statistics.</p>
+    <div style="display: flex; gap: 2rem; align-items: flex-start;">
+      <div id="carbon-map" style="flex: 0 0 auto;"></div>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 1.5rem; padding-top: 1rem;">
+        <div style="background: #1a1a2e; border-left: 4px solid #f28e2b; border-radius: 6px; padding: 16px 20px;">
+          <div style="font-size: 1rem; font-weight: 600; color: #f28e2b; margin-bottom: 6px;">🌿 The Amazon Basin</div>
+          <p style="margin: 0 0 8px; font-size: 0.9rem; color: #ccc; line-height: 1.6;">
+            The Amazon stores nearly <strong style="color: #fff;">2x the global average</strong> carbon density, making it Earth's most critical land carbon vault. It is home to <strong style="color: #fff;">10% of all species on Earth</strong>, and its health is directly tied to how much carbon it absorbs each year.
+          </p>
+          <p style="margin: 0; font-size: 0.85rem; color: #aaa; line-height: 1.5;">
+            The dark green cluster in South America represents this extraordinary concentration. However, as more trees die due to heat stress and deforestation, some carbon is released back into the atmosphere and the Amazon becomes less effective at absorbing carbon.
+          </p>
+        </div>
+        <div style="background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);">
+          <h2 style="margin: 0 0 4px; font-size: 1rem; font-weight: 600;">The Amazon Under Pressure</h2>
+          <p class="chart-desc">Net Primary Production in the Amazon Basin (how much carbon forests absorb annually). Under SSP5-8.5, rising heat and drought cause productivity to diverge from the moderate path.</p>
+          <div id="amazon-npp-chart"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
 
   <script src="https://d3js.org/d3.v7.min.js"></script>
   <script src="js/main.js" type="module"></script>
 
 </body>
+
+<div id="intro-overlay">
+  <button id="exit-btn">✕ Exit</button>
+  <div id="intro-content">
+
+    <div class="intro-slide active" id="slide-1">
+      <p class="intro-text">Every year, humanity releases 37 billion tons of CO₂.</p>
+    </div>
+
+    <div class="intro-slide" id="slide-2">
+      <div class="intro-split">
+        <div class="intro-split-left">
+          <p class="intro-text">As CO2 emissions rise, the future of our carbon cycle is decided by us.</p>
+          <div id="intro-co2-chart"></div>
+        </div>
+        <div class="intro-split-right">
+          <p class="intro-label">What are SSPs?</p>
+          <p class="intro-desc">SSPs, or Shared Socioeconomic Pathways, are scientific scenarios that model how human decisions shape our climate future. They are not predictions — they are possibilities.</p>
+          <p class="intro-desc">SSP2-4.5 represents a moderate path where societies take meaningful steps toward clean energy and sustainability.</p>
+          <p class="intro-desc">SSP5-8.5 represents a high emissions path where fossil fuel use continues to accelerate with little restraint.</p>
+          <p class="intro-desc">The difference between these two futures is entirely up to us.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-slide" id="slide-3">
+      <p class="intro-text">We already know temperatures rise. We already know seas follow.</p>
+      <div id="intro-tas-chart"></div>
+      <p class="intro-desc" style="color: #aaa; margin-top: 1rem; max-width: 700px; text-align: center;">
+        Under high emissions, global temperatures rise by roughly <strong style="color: #e15759;">4°C</strong> by 2100. Under moderate emissions, the rise is closer to <strong style="color: #f28e2b;">2°C</strong>. This is not new information. Everyone knows temperatures go up. But what happens to the systems that have been quietly protecting us?
+      </p>
+    </div>
+
+    <div class="intro-slide" id="slide-4">
+      <p class="intro-text">But how else do rising emissions disrupt our natural carbon cycle — and harm our ecosystems?</p>
+      <p class="intro-desc" style="color: #aaa; max-width: 700px; text-align: center; margin-top: 1rem;">
+        The atmosphere is just one part of Earth's carbon story. The ocean absorbs a quarter of all human CO₂ emissions. Forests and soil store billions of tons more. These natural systems have been our silent allies — buffering the worst effects of our emissions for over 170 years. But they are not invincible.
+      </p>
+    </div>
+
+    <div class="intro-slide" id="slide-5">
+      <p class="intro-text">Under high emissions, our oceans acidify at an accelerating rate.</p>
+      <div id="intro-ph-map"></div>
+    </div>
+
+    <div class="intro-slide" id="slide-6">
+      <p class="intro-subtext">Atmospheric CO₂ today</p>
+      <p class="intro-stat" id="co2-counter">0</p>
+      <p class="intro-subtext">×10¹⁵ kg and still rising.</p>
+      <button id="explore-btn" style="margin-top: 2rem; padding: 1rem 2.5rem; font-size: 1.2rem; background: #e15759; color: white; border: none; border-radius: 4px; cursor: pointer;">Explore the data →</button>
+    </div>
+
+  </div>
+
+  <div id="slide-dots">
+    <span class="dot active" data-slide="0"></span>
+    <span class="dot" data-slide="1"></span>
+    <span class="dot" data-slide="2"></span>
+    <span class="dot" data-slide="3"></span>
+    <span class="dot" data-slide="4"></span>
+    <span class="dot" data-slide="5"></span>
+  </div>
+</div>
+
+<button id="replay-btn">↺ Replay Intro</button>
 </html>
